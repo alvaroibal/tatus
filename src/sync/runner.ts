@@ -5,6 +5,9 @@ import { deriveKeys, newSeed, openRecord, recordId, sealRecord, type SyncKeys } 
 import { ackOutgoing, applyRemote, collectOutgoing, queueEverything } from './engine'
 import { getSyncState, saveSyncState } from './keyStore'
 import { recordKey, type SyncRecord } from './merge'
+import { SYNC_MESSAGES } from './messages'
+import { isSyncAvailable, isSyncConfigured, markTransportInjected } from './available'
+import { isSyncing, setSyncing, subscribeSyncing } from './syncing'
 import { isTransportError, TransportError, MAX_BATCH, MAX_BLOB_BYTES, type PullRow, type PushRow, type Transport } from './transport'
 
 // Bucle de sincronización (Blueprint → Arquitectura → runner.ts):
@@ -28,14 +31,7 @@ const DEBOUNCE_MS = 5000
 
 // --- Mensajes (genéricos: nunca llevan datos) ---------------------------------
 
-const MESSAGES = {
-  network: 'No hay conexión con el servidor. Se volverá a intentar.',
-  denied: 'El servidor no reconoce este móvil en la familia.',
-  locked: 'Demasiados intentos. Prueba más tarde.',
-  quota: 'El archivo de la familia ha llegado al límite del servidor.',
-  tooLarge: 'Una foto es demasiado grande para sincronizarse.',
-  generic: 'No se pudo sincronizar. Se volverá a intentar.',
-} as const
+const MESSAGES = SYNC_MESSAGES
 
 /** Mensaje en español para mostrar al usuario a partir de cualquier error del bucle. */
 export function syncErrorMessage(e: unknown): string {
@@ -52,18 +48,15 @@ let supabase: Promise<Transport | null> | null = null
 /** Para tests (MemoryTransport). Con null se vuelve al de Supabase. */
 export function setTransport(t: Transport | null): void {
   injected = t
+  markTransportInjected(t !== null)
 }
 
-const envConfigured = () => !!(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY)
-
-/** Sin VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY la sincronización no está disponible. */
-export function isSyncAvailable(): boolean {
-  return injected !== null || envConfigured()
-}
+/** Sin VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY la sincronización no está disponible (vive en available.ts). */
+export { isSyncAvailable }
 
 async function getTransport(): Promise<Transport | null> {
   if (injected) return injected
-  if (!envConfigured()) return null
+  if (!isSyncConfigured()) return null
   supabase ??= import('./supabaseTransport').then(m => m.createSupabaseTransport())
   try {
     return await supabase
@@ -234,18 +227,9 @@ async function cycle(): Promise<SyncResult> {
 // --- Exclusión: un solo syncNow a la vez ----------------------------------------
 
 let inflight: Promise<SyncResult> | null = null
-const listeners = new Set<() => void>()
-const notify = () => listeners.forEach(l => l())
 
-/** Para useSyncStatus: avisa al empezar y al terminar un ciclo. */
-export function subscribeSyncing(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => { listeners.delete(listener) }
-}
-
-export function isSyncing(): boolean {
-  return inflight !== null
-}
+/** Para useSyncStatus: avisa al empezar y al terminar un ciclo (viven en syncing.ts, ligero). */
+export { isSyncing, subscribeSyncing }
 
 function exclusive(): Promise<SyncResult> {
   const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined
@@ -259,9 +243,9 @@ export function syncNow(): Promise<SyncResult> {
   if (inflight) return inflight
   inflight = exclusive().finally(() => {
     inflight = null
-    notify()
+    setSyncing(false)
   })
-  notify()
+  setSyncing(true)
   return inflight
 }
 

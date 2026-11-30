@@ -1,17 +1,15 @@
-import { lazy, Suspense, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCurrentProfile } from '../hooks/useCurrentProfile'
 import { BackupSection } from '../components/settings/BackupSection'
 import { DebugPanel } from '../components/settings/DebugPanel'
 import { FamilySection } from '../components/settings/FamilySection'
 import { ProfilesSection } from '../components/settings/ProfilesSection'
+import { SyncRow } from '../components/settings/SyncRow'
 import { PrivacyNote } from '../components/PrivacyNote'
 import { InstallCard } from '../components/InstallCard'
 import { LinkRow } from '../components/ui'
 import { PageHeader } from '../components/PageHeader'
-
-// Temporal (Fase 3 de Tatuś Sync): en producción DEV es false y el import() desaparece del build.
-const SyncDebug = import.meta.env.DEV ? lazy(() => import('../components/SyncDebug')) : null
 
 declare const __APP_VERSION__: string
 
@@ -51,6 +49,8 @@ export default function Settings() {
 
       <div className="-mx-0"><InstallCard force /></div>
 
+      <SyncRow />
+
       <BackupSection />
 
       <section className="px-5 mb-6">
@@ -59,8 +59,6 @@ export default function Settings() {
 
       {/* Debug panel */}
       {debugVisible && <DebugPanel profile={profile} />}
-
-      {SyncDebug && <Suspense fallback={null}><SyncDebug /></Suspense>}
 
       {/* Footer */}
       <button onClick={handleFooterTap} className="w-full px-5 text-center py-2">
