@@ -165,6 +165,16 @@ export class MemoryTransport implements Transport {
     this.server.blobs.set(path, text)
   }
 
+  async deleteSpace(spaceId: string): Promise<void> {
+    this.requireMember(spaceId)
+    // Primero Storage (como el cliente real), luego delete_space: cascade a miembros, registros e intentos.
+    for (const path of [...this.server.blobs.keys()]) if (path.split('/')[0] === spaceId) this.server.blobs.delete(path)
+    for (const [key, r] of [...this.server.records]) if (r.space_id === spaceId) this.server.records.delete(key)
+    for (const key of [...this.server.attempts.keys()]) if (key.split('|')[0] === spaceId) this.server.attempts.delete(key)
+    this.server.members.delete(spaceId)
+    this.server.spaces.delete(spaceId)
+  }
+
   async getBlob(path: string): Promise<string> {
     this.requireMember(path.split('/')[0])
     const text = this.server.blobs.get(path)

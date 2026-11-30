@@ -68,4 +68,6 @@ export interface Transport {
   pull(spaceId: string, after: number, limit: number): Promise<PullRow[]>
   putBlob(path: string, text: string): Promise<void>
   getBlob(path: string): Promise<string>
+  /** RGPD: borra los objetos de Storage de la familia y después la familia (delete_space). Solo un miembro. */
+  deleteSpace(spaceId: string): Promise<void>
 }

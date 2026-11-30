@@ -4,6 +4,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 const rpc = vi.fn()
 const download = vi.fn()
 const upload = vi.fn()
+const list = vi.fn()
+const remove = vi.fn()
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({
     rpc,
@@ -11,7 +13,7 @@ vi.mock('@supabase/supabase-js', () => ({
       getSession: async () => ({ data: { session: null }, error: null }),
       signInAnonymously: async () => ({ data: {}, error: null }),
     },
-    storage: { from: () => ({ upload, download }) },
+    storage: { from: () => ({ upload, download, list, remove }) },
   }),
 }))
 
@@ -25,6 +27,8 @@ beforeEach(() => {
   rpc.mockReset()
   download.mockReset()
   upload.mockReset()
+  list.mockReset()
+  remove.mockReset()
 })
 afterEach(() => vi.useRealTimers())
 
@@ -84,5 +88,27 @@ describe('SupabaseTransport', () => {
     await vi.advanceTimersByTimeAsync(1000)
     await p
     expect(upload).toHaveBeenCalledTimes(2)
+  })
+
+  it('deleteSpace: borra los objetos de Storage de la familia (por páginas) y después llama a delete_space', async () => {
+    const calls: string[] = []
+    list
+      .mockImplementationOnce(async () => { calls.push('list'); return { data: [{ name: 'r1' }, { name: 'r2' }], error: null } })
+      .mockImplementationOnce(async () => { calls.push('list'); return { data: [], error: null } })
+    remove.mockImplementation(async (paths: string[]) => { calls.push('remove'); return { data: paths.map(name => ({ name })), error: null } })
+    rpc.mockImplementation(async () => { calls.push('rpc'); return { data: null, error: null, status: 204 } })
+
+    await t().deleteSpace(SPACE)
+    expect(list).toHaveBeenCalledWith(SPACE, { limit: 1000 })
+    expect(remove).toHaveBeenCalledWith([`${SPACE}/r1`, `${SPACE}/r2`])
+    expect(rpc).toHaveBeenCalledWith('delete_space', { p_id: SPACE })
+    expect(calls).toEqual(['list', 'remove', 'list', 'rpc'])
+  })
+
+  it('deleteSpace: si Storage no deja borrar, no llama a delete_space', async () => {
+    list.mockResolvedValue({ data: [{ name: 'r1' }], error: null })
+    remove.mockResolvedValue({ data: null, error: { status: 403 } })
+    await expect(t().deleteSpace(SPACE)).rejects.toMatchObject({ code: 'denied' })
+    expect(rpc).not.toHaveBeenCalled()
   })
 })

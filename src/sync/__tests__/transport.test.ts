@@ -115,6 +115,25 @@ describe('MemoryTransport: mismo contrato que el SQL', () => {
     await a.putBlob(`${SPACE}/${rid(1)}`, 'cifrado')
     expect(await a.getBlob(`${SPACE}/${rid(1)}`)).toBe('cifrado')
   })
+
+  it('delete_space: solo un miembro; borra blobs, registros, miembros y la familia, y nada de otras', async () => {
+    await a.putBlob(`${SPACE}/${rid(1)}`, 'cifrado')
+    await a.push(SPACE, [row(1, 1), row(2, 1)])
+    const b = new MemoryTransport(server)
+    await b.signIn()
+    await b.createSpace(OTHER, await sha256Hex(SECRET))
+    await b.putBlob(`${OTHER}/${rid(9)}`, 'de otra familia')
+    await b.push(OTHER, [row(9, 1)])
+
+    await rejects(b.deleteSpace(SPACE), 'denied') // no miembro
+    await a.deleteSpace(SPACE)
+    expect(server.spaces.has(SPACE)).toBe(false)
+    expect(server.members.has(SPACE)).toBe(false)
+    expect(server.countRecords(SPACE)).toBe(0)
+    expect([...server.blobs.keys()]).toEqual([`${OTHER}/${rid(9)}`])
+    expect(server.countRecords(OTHER)).toBe(1)
+    await rejects(a.pull(SPACE, 0, 500), 'denied') // ya no es miembro de nada
+  })
 })
 
 describe('parsePullRows', () => {

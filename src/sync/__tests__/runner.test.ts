@@ -344,3 +344,49 @@ describe('exclusión y estado', () => {
     expect(seen).toEqual([true, false])
   })
 })
+
+describe('Fase 4: activar con la seed que ya enseñó la pantalla', () => {
+  it('enableSync(seed) crea la familia de esa seed (misma spaceId) y B se une con ella', async () => {
+    const { newSeed, deriveKeys } = await import('../crypto')
+    const seed = newSeed()
+    const a = await device('A')
+    expect((await a.enableSync(seed)).status).toBe('ok')
+    const state = (await a.getSyncState())!
+    expect(Array.from(state.seed)).toEqual(Array.from(seed))
+    expect(state.spaceId).toBe((await deriveKeys(seed)).spaceId)
+    expect(server.spaces.has(state.spaceId)).toBe(true)
+
+    const b = await device('B')
+    expect((await b.joinSync(seed)).status).toBe('ok')
+  })
+})
+
+describe('Fase 4: borrar del servidor', () => {
+  it('deleteFromServer borra la familia y sus fotos del servidor, vacía syncState y deja los datos locales', async () => {
+    const a = await device('A')
+    await a.enableSync()
+    await seedData(a)
+    await a.syncNow()
+    const spaceId = (await a.getSyncState())!.spaceId
+    expect(server.countRecords(spaceId)).toBeGreaterThan(0)
+    expect(server.blobs.size).toBe(1)
+
+    await a.deleteFromServer()
+    expect(server.spaces.has(spaceId)).toBe(false)
+    expect(server.countRecords(spaceId)).toBe(0)
+    expect(server.blobs.size).toBe(0)
+    expect(await a.getSyncState()).toBeUndefined()
+    expect(await a.db.profiles.count()).toBe(1)
+    expect(await a.db.diaryEntries.count()).toBe(1)
+    expect(await a.db.entryPhotos.count()).toBe(1)
+    expect((await a.syncNow()).status).toBe('off')
+  })
+
+  it('si el servidor falla, no se borra nada y la sync sigue activa', async () => {
+    const a = await device('A')
+    await a.enableSync()
+    vi.spyOn(a.transport, 'deleteSpace').mockRejectedValueOnce(new TransportError('network'))
+    await expect(a.deleteFromServer()).rejects.toMatchObject({ code: 'network' })
+    expect((await a.getSyncState())?.enabled).toBe(true)
+  })
+})

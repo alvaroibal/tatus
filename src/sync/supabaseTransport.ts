@@ -5,6 +5,8 @@ import { parsePullRows, TransportError, type PullRow, type PushRow, type Transpo
 // @supabase/supabase-js nunca entra en el paquete inicial.
 
 const BUCKET = 'sync-blobs'
+/** Objetos por página al listar/borrar la carpeta de la familia en Storage. */
+const STORAGE_PAGE = 1000
 /** Esperas entre reintentos ante errores de red (no ante 4xx). */
 export const RETRY_DELAYS_MS = [1000, 3000, 9000]
 
@@ -116,6 +118,26 @@ export class SupabaseTransport implements Transport {
       if (error) throw new TransportError(storageCode(error))
       return data.text()
     })
+  }
+
+  /** Borra los objetos de Storage de la familia (por páginas) y después la familia con delete_space. */
+  async deleteSpace(spaceId: string): Promise<void> {
+    const bucket = this.client.storage.from(BUCKET)
+    for (;;) {
+      const names = await withRetry(async () => {
+        const { data, error } = await bucket.list(spaceId, { limit: STORAGE_PAGE })
+        if (error) throw new TransportError(storageCode(error))
+        return data.map(o => `${spaceId}/${o.name}`)
+      })
+      if (!names.length) break
+      const removed = await withRetry(async () => {
+        const { data, error } = await bucket.remove(names)
+        if (error) throw new TransportError(storageCode(error))
+        return data.length
+      })
+      if (removed === 0) throw new TransportError('denied') // no se borra nada: no seguir en bucle
+    }
+    await this.rpc('delete_space', { p_id: spaceId })
   }
 }
 

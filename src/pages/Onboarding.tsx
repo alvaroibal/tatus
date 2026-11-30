@@ -7,6 +7,7 @@ import { dueDateFromLastPeriod } from '../utils/pregnancy'
 import { fromInputDate, inputCls } from '../components/uiHelpers'
 import { Wordmark } from '../components/ui'
 import { PrivacyNote } from '../components/PrivacyNote'
+import { isSyncAvailable } from '../sync/available'
 
 type Stage = 'trying' | 'expecting' | 'born'
 
@@ -155,6 +156,15 @@ export default function Onboarding() {
             {saving ? 'Guardando…' : 'Empezar'}
           </button>
         </form>
+        {isSyncAvailable() && (
+          <button
+            type="button"
+            onClick={() => navigate('/ajustes/sync/vincular')}
+            className="w-full mt-4 min-h-11 rounded-xl py-3 text-sm font-semibold text-tinta-600 border-2 border-tinta-100 active:bg-tinta-50"
+          >
+            Mi pareja ya usa Tatuś
+          </button>
+        )}
         <PrivacyNote className="mt-6 text-center" />
       </div>
     </main>

@@ -2,7 +2,8 @@ import { useSyncExternalStore } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import { getSyncState } from './keyStore'
-import { isSyncAvailable, isSyncing, subscribeSyncing } from './runner'
+import { isSyncAvailable } from './available'
+import { isSyncing, subscribeSyncing } from './syncing'
 
 export type SyncStatusState = 'off' | 'unavailable' | 'idle' | 'syncing' | 'error'
 
@@ -15,7 +16,10 @@ export interface SyncStatus {
   lastError?: string
 }
 
-/** Estado de la sincronización para la UI. */
+/**
+ * Estado de la sincronización para la UI. Ligero: solo arrastra db, keyStore,
+ * available y syncing (no el runner, la cripto ni supabase-js).
+ */
 export function useSyncStatus(): SyncStatus {
   const syncing = useSyncExternalStore(subscribeSyncing, isSyncing, isSyncing)
   const saved = useLiveQuery(() => getSyncState(), [])

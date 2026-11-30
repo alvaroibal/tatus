@@ -18,6 +18,8 @@ export function newSeed(): Uint8Array<ArrayBuffer> {
 // Sin acentos ni mayúsculas: "Ábaco", "abaco" y "ábaco" son la misma palabra.
 // En la lista española siguen siendo únicas tras quitar los acentos.
 const fold = (w: string) => w.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+/** La misma normalización que usa phraseToSeed (para comparar palabras en la UI). */
+export const normalizeWord = fold
 const WORDS = new Map(wordlist.map(w => [fold(w), w]))
 
 export function seedToPhrase(seed: Uint8Array): string {
