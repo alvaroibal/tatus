@@ -3,6 +3,9 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { BackHeader } from '../../components/ui'
 import { PhraseGrid } from '../../components/sync/PhraseGrid'
+import { SyncProgress } from '../../components/sync/SyncProgress'
+import { memories } from '../../sync/statusText'
+import { useSyncStatus } from '../../sync/useSyncStatus'
 import { getSyncState } from '../../sync/keyStore'
 import { newSeed, normalizeWord, seedToPhrase } from '../../sync/crypto'
 import { enableSync, syncErrorMessage, type SyncResult } from '../../sync/runner'
@@ -26,6 +29,7 @@ const primary = 'w-full min-h-11 bg-tinta-600 text-leche rounded-2xl py-3.5 font
 export default function SyncSetup() {
   const navigate = useNavigate()
   const saved = useLiveQuery(async () => (await getSyncState()) ?? null, [])
+  const status = useSyncStatus()
   const [seed, setSeed] = useState<Uint8Array | null>(() => newSeed())
   const [step, setStep] = useState<Step>('phrase')
   const [asked, setAsked] = useState<[number, number]>([0, 1])
@@ -81,8 +85,13 @@ export default function SyncSetup() {
           <p className="text-gray-700 leading-relaxed">
             Tu archivo ya está en camino. Ahora puedes añadir el móvil de tu pareja.
           </p>
+          {result && result.pushed > 0 && (
+            <p className="text-gray-700">{result.pushed === 1 ? 'Se ha subido 1 recuerdo.' : `Se han subido ${memories(result.pushed)}.`}</p>
+          )}
           {result?.status === 'error' && (
-            <p role="status" className="text-sm text-gray-700">Algo no se ha subido todavía: se volverá a intentar solo.</p>
+            <p role="status" className="text-sm text-gray-700">
+              {status.lastError ?? 'Algo no se ha subido todavía.'} Lo que falte se subirá solo.
+            </p>
           )}
           <p className="text-sm text-gray-500">La copia de seguridad sigue en Ajustes por si la necesitas.</p>
           <button onClick={() => navigate('/ajustes/sync', { replace: true })} className={primary}>Listo</button>
@@ -95,7 +104,9 @@ export default function SyncSetup() {
     return (
       <div className="pb-6">
         <BackHeader title="Activando…" />
-        <p role="status" className="px-5 text-gray-700">Preparando el archivo de tu familia…</p>
+        <div className="px-5">
+          <SyncProgress label={status.pending > 0 ? `Subiendo ${memories(status.pending)}…` : 'Subiendo tus recuerdos…'} />
+        </div>
       </div>
     )
   }

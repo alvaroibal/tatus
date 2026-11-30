@@ -44,3 +44,8 @@ export function pendingText(pending: number): string {
   if (pending <= 0) return ''
   return pending === 1 ? '1 cambio pendiente' : `${pending.toLocaleString('es-ES')} cambios pendientes`
 }
+
+/** "1 recuerdo" / "1.240 recuerdos". */
+export function memories(n: number): string {
+  return n === 1 ? '1 recuerdo' : `${n.toLocaleString('es-ES')} recuerdos`
+}

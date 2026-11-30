@@ -54,6 +54,7 @@ describe('SyncSetup', () => {
 
     await confirm(s, words, true)
     await waitUntil(() => s.text().includes('La copia de seguridad sigue en Ajustes por si la necesitas.'))
+    expect(s.text()).toContain('Se ha subido 1 recuerdo.')
     const state = await getSyncState()
     expect(state?.enabled).toBe(true)
     expect(server.spaces.has(state!.spaceId)).toBe(true)
