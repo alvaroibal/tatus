@@ -344,3 +344,19 @@ describe('exclusión y estado', () => {
     expect(seen).toEqual([true, false])
   })
 })
+
+describe('Fase 4: activar con la seed que ya enseñó la pantalla', () => {
+  it('enableSync(seed) crea la familia de esa seed (misma spaceId) y B se une con ella', async () => {
+    const { newSeed, deriveKeys } = await import('../crypto')
+    const seed = newSeed()
+    const a = await device('A')
+    expect((await a.enableSync(seed)).status).toBe('ok')
+    const state = (await a.getSyncState())!
+    expect(Array.from(state.seed)).toEqual(Array.from(seed))
+    expect(state.spaceId).toBe((await deriveKeys(seed)).spaceId)
+    expect(server.spaces.has(state.spaceId)).toBe(true)
+
+    const b = await device('B')
+    expect((await b.joinSync(seed)).status).toBe('ok')
+  })
+})

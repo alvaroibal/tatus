@@ -291,14 +291,18 @@ export function stopSync(): void {
 
 // --- Activar y unirse (sin UI: las usa la Fase 4) ---------------------------------
 
-/** Crea una familia nueva con una seed nueva, sube todo lo local y deja la sync en marcha. */
-export async function enableSync(): Promise<SyncResult> {
+/**
+ * Crea una familia nueva, sube todo lo local y deja la sync en marcha.
+ * Con `seed` usa esa (la pantalla de activar la genera antes para enseñar la
+ * frase y pedir confirmación ANTES de crear nada en el servidor); sin ella, una nueva.
+ */
+export async function enableSync(seed?: Uint8Array): Promise<SyncResult> {
   const t = await requireTransport()
-  const seed = newSeed()
-  const keys = await deriveKeys(seed)
+  const own = seed ? new Uint8Array(seed) : newSeed()
+  const keys = await deriveKeys(own)
   await t.signIn()
   await t.createSpace(keys.spaceId, await sha256Hex(keys.authSecret as Uint8Array<ArrayBuffer>))
-  await saveSyncState({ id: 'self', seed, spaceId: keys.spaceId, cursor: 0, enabled: true })
+  await saveSyncState({ id: 'self', seed: own, spaceId: keys.spaceId, cursor: 0, enabled: true })
   await queueEverything()
   startSync()
   return syncNow()
