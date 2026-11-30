@@ -34,7 +34,8 @@ export const MomMeds = lazy(() => import('../pages/tools/MomMeds'))
 export const Birth = lazy(() => import('../pages/Birth'))
 export const Newborn = lazy(() => import('../pages/Newborn'))
 // Tatuś Sync (Fase 4): la cripto, el runner, qrcode y barcode-detector solo se
-// descargan al abrir estas pantallas.
-export const SyncSettings = lazy(() => import('../pages/sync/SyncSettings'))
-export const SyncSetup = lazy(() => import('../pages/sync/SyncSetup'))
-export const SyncLink = lazy(() => import('../pages/sync/SyncLink'))
+// descargan al abrir estas pantallas. Marcadas como puras: en un build sin
+// servidor router.tsx no las usa y desaparecen (ni chunk ni precache del SW).
+export const SyncSettings = /* @__PURE__ */ lazy(() => import('../pages/sync/SyncSettings'))
+export const SyncSetup = /* @__PURE__ */ lazy(() => import('../pages/sync/SyncSetup'))
+export const SyncLink = /* @__PURE__ */ lazy(() => import('../pages/sync/SyncLink'))

@@ -37,6 +37,19 @@ import {
   SyncLink,
 } from './lazyPages'
 
+// Pantallas de sincronización: solo en builds con servidor. La condición es
+// literal (no isSyncConfigured()) para que Vite la resuelva al compilar y, sin
+// variables, los chunks de sync ni se emitan ni los precachee el service worker.
+const SYNC_BUILD = !!(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY)
+const syncRoutes = SYNC_BUILD
+  ? [
+      { path: 'ajustes/sync',          element: <SyncSettings /> },
+      { path: 'ajustes/sync/activar',  element: <SyncSetup /> },
+      // ?modo=mostrar → QR para el móvil de tu pareja (móvil A); sin modo → unirse (móvil B)
+      { path: 'ajustes/sync/vincular', element: <SyncLink /> },
+    ]
+  : []
+
 export const router = createHashRouter([
   { path: '/onboarding', element: <Onboarding /> },
   {
@@ -54,10 +67,7 @@ export const router = createHashRouter([
       { path: 'cartas/nueva',   element: <LetterForm /> },
       { path: 'cartas/:id',     element: <LetterForm /> },
       { path: 'ajustes',        element: <Settings /> },
-      { path: 'ajustes/sync',            element: <SyncSettings /> },
-      { path: 'ajustes/sync/activar',    element: <SyncSetup /> },
-      // ?modo=mostrar → QR para el móvil de tu pareja (móvil A); sin modo → unirse (móvil B)
-      { path: 'ajustes/sync/vincular',   element: <SyncLink /> },
+      ...syncRoutes,
       { path: 'year-review',    element: <YearReview /> },
       { path: 'herramientas',                element: <ToolsHub /> },
       { path: 'herramientas/registro',       element: <CareLog /> },
