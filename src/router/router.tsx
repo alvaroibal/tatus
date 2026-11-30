@@ -32,6 +32,9 @@ import {
   MomMeds,
   Birth,
   Newborn,
+  SyncSettings,
+  SyncSetup,
+  SyncLink,
 } from './lazyPages'
 
 export const router = createHashRouter([
@@ -51,6 +54,10 @@ export const router = createHashRouter([
       { path: 'cartas/nueva',   element: <LetterForm /> },
       { path: 'cartas/:id',     element: <LetterForm /> },
       { path: 'ajustes',        element: <Settings /> },
+      { path: 'ajustes/sync',            element: <SyncSettings /> },
+      { path: 'ajustes/sync/activar',    element: <SyncSetup /> },
+      // ?modo=mostrar → QR para el móvil de tu pareja (móvil A); sin modo → unirse (móvil B)
+      { path: 'ajustes/sync/vincular',   element: <SyncLink /> },
       { path: 'year-review',    element: <YearReview /> },
       { path: 'herramientas',                element: <ToolsHub /> },
       { path: 'herramientas/registro',       element: <CareLog /> },

@@ -33,3 +33,8 @@ export const Summary = lazy(() => import('../pages/tools/Summary'))
 export const MomMeds = lazy(() => import('../pages/tools/MomMeds'))
 export const Birth = lazy(() => import('../pages/Birth'))
 export const Newborn = lazy(() => import('../pages/Newborn'))
+// Tatuś Sync (Fase 4): la cripto, el runner, qrcode y barcode-detector solo se
+// descargan al abrir estas pantallas.
+export const SyncSettings = lazy(() => import('../pages/sync/SyncSettings'))
+export const SyncSetup = lazy(() => import('../pages/sync/SyncSetup'))
+export const SyncLink = lazy(() => import('../pages/sync/SyncLink'))
