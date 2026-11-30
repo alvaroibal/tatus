@@ -27,6 +27,7 @@ export function QrScanner({ onSeed }: { onSeed: (seed: Uint8Array) => void }) {
     timer.current = undefined
     stream.current?.getTracks().forEach(t => t.stop())
     stream.current = null
+    if (video.current) video.current.srcObject = null
   }
 
   // Al salir de la pantalla: apagar la cámara.

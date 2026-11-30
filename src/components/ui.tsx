@@ -6,7 +6,7 @@ export function BackHeader({ title, subtitle, right }: { title: string; subtitle
   return (
     <div className="px-5 pt-10 pb-4">
       <div className="flex items-center justify-between mb-2">
-        <button onClick={() => navigate(-1)} className="text-sm text-tinta-600 -ml-2 py-2 pr-3 pl-1 flex items-center gap-0.5">
+        <button onClick={() => navigate(-1)} className="text-sm text-tinta-600 -ml-2 min-h-11 py-2 pr-3 pl-1 flex items-center gap-0.5">
           <Icon name="back" className="w-4 h-4" strokeWidth={2.2} /> Atrás
         </button>
         {right}

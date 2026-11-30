@@ -50,8 +50,11 @@ export function WhatIsStored({ enabled }: { enabled: boolean }) {
             <strong className="text-gray-900">Dónde está.</strong> En un servidor de Supabase en la Unión Europea.
           </p>
           <p>
-            <strong className="text-gray-900">Cómo borrarlo.</strong> Con el botón de abajo se borra todo lo del servidor.
-            Lo que hay en tu móvil se queda en tu móvil.
+            <strong className="text-gray-900">Cómo borrarlo.</strong>{' '}
+            {enabled
+              ? 'Con el botón de abajo se borra todo lo del servidor.'
+              : 'Con la sincronización activada, aquí tendrás un botón para borrar todo lo del servidor.'}
+            {' '}Lo que hay en tu móvil se queda en tu móvil.
           </p>
           <PrivacyNote />
           {enabled && (
