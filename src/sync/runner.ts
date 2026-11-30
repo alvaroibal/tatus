@@ -3,7 +3,7 @@ import { db, type SyncState } from '../db/db'
 import type { SyncChange } from './changeLog'
 import { deriveKeys, newSeed, openRecord, recordId, sealRecord, type SyncKeys } from './crypto'
 import { ackOutgoing, applyRemote, collectOutgoing, queueEverything } from './engine'
-import { getSyncState, saveSyncState } from './keyStore'
+import { clearSyncState, getSyncState, saveSyncState } from './keyStore'
 import { recordKey, type SyncRecord } from './merge'
 import { SYNC_MESSAGES } from './messages'
 import { isSyncAvailable, isSyncConfigured, markTransportInjected } from './available'
@@ -318,4 +318,27 @@ export async function joinSync(seed: Uint8Array): Promise<SyncResult> {
   await saveSyncState({ id: 'self', seed: own, spaceId: keys.spaceId, cursor: 0, enabled: true })
   startSync()
   return syncNow()
+}
+
+// --- Borrar del servidor (RGPD) ------------------------------------------------
+
+/**
+ * Borra la familia del servidor: primero sus objetos de Storage y luego delete_space.
+ * Después este móvil queda sin sincronización (stopSync + clearSyncState).
+ * Los datos locales NO se borran. Si el servidor falla, todo sigue como estaba.
+ */
+export async function deleteFromServer(): Promise<void> {
+  const state = await getSyncState()
+  if (!state) return
+  const t = await requireTransport()
+  stopSync()
+  if (inflight) await inflight // que ningún ciclo suba nada a medio borrar
+  try {
+    await t.signIn()
+    await t.deleteSpace(state.spaceId)
+  } catch (e) {
+    if (state.enabled) startSync()
+    throw e
+  }
+  await clearSyncState()
 }

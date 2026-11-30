@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { button, click, render, stubLocalStorage, waitUntil } from '../../../test/dom'
 import { MemoryServer, MemoryTransport } from '../../../sync/memoryTransport'
+import { db } from '../../../db/db'
 import { enableSync, setTransport, stopSync } from '../../../sync/runner'
 import { clearSyncState, getSyncState } from '../../../sync/keyStore'
 import { seedToPhrase } from '../../../sync/crypto'
@@ -10,9 +11,11 @@ import { OverlayHost } from '../../../components/OverlayHost'
 import SyncSettings from '../SyncSettings'
 
 stubLocalStorage()
+let server: MemoryServer
 
 beforeEach(async () => {
-  setTransport(new MemoryTransport(new MemoryServer()))
+  server = new MemoryServer()
+  setTransport(new MemoryTransport(server))
   await clearSyncState()
 })
 afterEach(() => stopSync())
@@ -59,6 +62,30 @@ describe('SyncSettings', () => {
 
     await click(button(s.container, 'Añadir el móvil de tu pareja'))
     expect(s.text()).toContain('pantalla de vincular')
+    s.unmount()
+  })
+
+  it('"Borrar mis datos del servidor": tras confirmar, el servidor no tiene la familia y syncState queda vacío; lo local sigue', async () => {
+    await db.profiles.add({ name: 'Marco', birthDate: new Date('2026-09-01'), createdAt: new Date() })
+    await enableSync()
+    const spaceId = (await getSyncState())!.spaceId
+    expect(server.countRecords(spaceId)).toBeGreaterThan(0)
+    const s = await app()
+    await click(button(s.container, 'Qué se guarda y dónde'))
+    expect(s.text()).toContain('Unión Europea')
+    expect(s.text()).toContain('Sin cuenta. Sin anuncios. Tus datos viven en tu móvil.')
+
+    await click(button(s.container, 'Borrar mis datos del servidor'))
+    await click(button(s.container, 'Cancelar'))
+    expect(server.spaces.has(spaceId)).toBe(true)
+
+    await click(button(s.container, 'Borrar mis datos del servidor'))
+    await click(button(s.container, 'Borrar del servidor'))
+    await waitUntil(() => s.text().includes('Activar sincronización'))
+    expect(server.spaces.has(spaceId)).toBe(false)
+    expect(server.countRecords(spaceId)).toBe(0)
+    expect(await getSyncState()).toBeUndefined()
+    expect(await db.profiles.count()).toBe(1)
     s.unmount()
   })
 })

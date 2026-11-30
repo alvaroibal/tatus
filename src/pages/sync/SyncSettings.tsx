@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { BackHeader } from '../../components/ui'
 import { PrivacyNote } from '../../components/PrivacyNote'
 import { PhraseGrid } from '../../components/sync/PhraseGrid'
+import { WhatIsStored } from '../../components/sync/WhatIsStored'
 import { getSyncState } from '../../sync/keyStore'
 import { seedToPhrase } from '../../sync/crypto'
 import { isSyncAvailable, syncNow } from '../../sync/runner'
@@ -87,6 +88,7 @@ export default function SyncSettings() {
             )}
           </>
         )}
+        <WhatIsStored enabled={!!saved?.enabled} />
         <PrivacyNote className="pt-2" />
       </div>
     </div>
